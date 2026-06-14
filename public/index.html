@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tic-Tac-Toe · Multiplayer</title>
+<style>
+  :root {
+    --bg: #0f1220;
+    --panel: #1a1f35;
+    --panel2: #232a47;
+    --accent: #6c8cff;
+    --accent2: #ff6b9d;
+    --text: #e8ebff;
+    --muted: #8b93b8;
+    --x: #6c8cff;
+    --o: #ff6b9d;
+    --win: #4ade80;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: radial-gradient(1200px 800px at 70% -10%, #1d2547 0%, var(--bg) 55%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .card {
+    width: 100%;
+    max-width: 440px;
+    background: var(--panel);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+  }
+  h1 {
+    margin: 0 0 4px;
+    font-size: 26px;
+    letter-spacing: 0.5px;
+    text-align: center;
+  }
+  h1 .x { color: var(--x); }
+  h1 .o { color: var(--o); }
+  .sub { text-align: center; color: var(--muted); margin: 0 0 22px; font-size: 14px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
+  input {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: var(--panel2);
+    color: var(--text);
+    font-size: 15px;
+    outline: none;
+  }
+  input:focus { border-color: var(--accent); }
+  input.code { text-transform: uppercase; letter-spacing: 4px; font-weight: 700; text-align: center; }
+  button {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 14px;
+    transition: transform 0.06s ease, filter 0.15s ease;
+    color: #fff;
+  }
+  button:active { transform: translateY(1px); }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), #8a6cff); }
+  .btn-secondary { background: var(--panel2); border: 1px solid rgba(255,255,255,0.1); }
+  button:disabled { filter: grayscale(0.6) opacity(0.5); cursor: not-allowed; }
+  .divider { text-align: center; color: var(--muted); margin: 18px 0 4px; font-size: 12px; }
+  .hidden { display: none !important; }
+
+  .roombar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--panel2); padding: 10px 14px; border-radius: 12px; margin-bottom: 14px;
+  }
+  .roombar .code { font-weight: 800; letter-spacing: 3px; font-size: 18px; }
+  .copy { width: auto; margin: 0; padding: 7px 12px; font-size: 12px; }
+
+  .status {
+    text-align: center; font-size: 16px; font-weight: 600; min-height: 24px; margin-bottom: 14px;
+  }
+  .players { display: flex; justify-content: space-between; margin-bottom: 16px; gap: 10px; }
+  .pchip {
+    flex: 1; text-align: center; padding: 10px; border-radius: 12px; background: var(--panel2);
+    border: 2px solid transparent; font-size: 13px;
+  }
+  .pchip.active { border-color: var(--accent); }
+  .pchip .sym { font-size: 20px; font-weight: 800; }
+  .pchip.X .sym { color: var(--x); }
+  .pchip.O .sym { color: var(--o); }
+  .pchip .nm { color: var(--muted); margin-top: 2px; }
+
+  .board {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 8px;
+  }
+  .cell {
+    aspect-ratio: 1; background: var(--panel2); border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 44px; font-weight: 800; cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.05);
+    transition: background 0.12s ease, transform 0.06s ease;
+    user-select: none;
+  }
+  .cell:hover:not(.filled) { background: #2c3458; }
+  .cell.X { color: var(--x); }
+  .cell.O { color: var(--o); }
+  .cell.filled { cursor: default; }
+  .cell.win { background: rgba(74,222,128,0.18); border-color: var(--win); }
+
+  .chat { margin-top: 16px; }
+  .chatlog {
+    background: var(--panel2); border-radius: 12px; padding: 10px; height: 110px;
+    overflow-y: auto; font-size: 13px; line-height: 1.5;
+  }
+  .chatlog .nm { color: var(--accent); font-weight: 700; }
+  .chatrow { display: flex; gap: 8px; }
+  .chatrow input { margin-top: 8px; }
+  .chatrow button { width: auto; margin-top: 8px; padding: 0 16px; }
+
+  .toast {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+    background: #ff5d6c; color: #fff; padding: 10px 18px; border-radius: 10px;
+    font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); z-index: 50;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Tic-<span class="x">Tac</span>-<span class="o">Toe</span></h1>
+    <p class="sub">Real-time multiplayer · play with a friend</p>
+
+    <!-- LOBBY -->
+    <div id="lobby">
+      <label for="name">Your name</label>
+      <input id="name" maxlength="16" placeholder="Enter your name" />
+      <button id="createBtn" class="btn-primary">Create a room</button>
+      <div class="divider">— or join an existing room —</div>
+      <label for="joinCode">Room code</label>
+      <input id="joinCode" class="code" maxlength="4" placeholder="ABCD" />
+      <button id="joinBtn" class="btn-secondary">Join room</button>
+    </div>
+
+    <!-- GAME -->
+    <div id="game" class="hidden">
+      <div class="roombar">
+        <span>Room: <span class="code" id="roomCode">----</span></span>
+        <button class="copy btn-secondary" id="copyBtn">Copy code</button>
+      </div>
+
+      <div class="players">
+        <div class="pchip X" id="chipX"><div class="sym">X</div><div class="nm" id="nameX">Waiting…</div></div>
+        <div class="pchip O" id="chipO"><div class="sym">O</div><div class="nm" id="nameO">Waiting…</div></div>
+      </div>
+
+      <div class="status" id="status">Waiting for opponent…</div>
+
+      <div class="board" id="board">
+        <div class="cell" data-i="0"></div><div class="cell" data-i="1"></div><div class="cell" data-i="2"></div>
+        <div class="cell" data-i="3"></div><div class="cell" data-i="4"></div><div class="cell" data-i="5"></div>
+        <div class="cell" data-i="6"></div><div class="cell" data-i="7"></div><div class="cell" data-i="8"></div>
+      </div>
+
+      <button id="rematchBtn" class="btn-primary hidden">Rematch</button>
+
+      <div class="chat">
+        <div class="chatlog" id="chatlog"></div>
+        <div class="chatrow">
+          <input id="chatInput" maxlength="200" placeholder="Say something…" />
+          <button class="btn-secondary" id="chatSend">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let ws, you = null, state = null;
+
+function connect() {
+  // Guard: this game needs the Node server. Opening the file directly
+  // (file://) or in a sandboxed preview won't work.
+  if (location.protocol === "file:") {
+    toast("Open via the server: run 'npm start' then visit http://localhost:3000");
+    return Promise.reject(new Error("file:// not supported"));
+  }
+  return new Promise((resolve, reject) => {
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    try {
+      ws = new WebSocket(`${proto}://${location.host}`);
+    } catch (e) {
+      toast("Could not connect to server.");
+      return reject(e);
+    }
+    let done = false;
+    const fail = (m) => { if (!done) { done = true; toast(m); reject(new Error(m)); } };
+    const timer = setTimeout(() => fail("Server not reachable. Is it running? (npm start)"), 4000);
+    ws.onopen = () => { done = true; clearTimeout(timer); resolve(); };
+    ws.onerror = () => fail("Connection failed. Start the server with 'npm start'.");
+    ws.onmessage = (e) => handle(JSON.parse(e.data));
+    ws.onclose = () => { if (done) toast("Disconnected from server"); };
+  });
+}
+
+function sendMsg(type, payload = {}) {
+  ws.send(JSON.stringify({ type, ...payload }));
+}
+
+function toast(msg) {
+  const t = document.createElement("div");
+  t.className = "toast";
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2600);
+}
+
+function handle(msg) {
+  switch (msg.type) {
+    case "created":
+    case "joined":
+      you = msg.you;
+      enterGame(msg.code);
+      break;
+    case "state":
+      you = msg.you;
+      state = msg;
+      render();
+      break;
+    case "opponent_joined":
+      addChat(null, "Opponent joined the room.");
+      break;
+    case "opponent_left":
+      addChat(null, "Opponent left. Waiting for a new player…");
+      break;
+    case "rematch_requested":
+      addChat(null, "Rematch requested…");
+      break;
+    case "rematch_started":
+      addChat(null, "New game started!");
+      break;
+    case "chat":
+      addChat(msg.name, msg.text);
+      break;
+    case "error":
+      toast(msg.message);
+      break;
+  }
+}
+
+function enterGame(code) {
+  $("lobby").classList.add("hidden");
+  $("game").classList.remove("hidden");
+  $("roomCode").textContent = code;
+}
+
+function render() {
+  if (!state) return;
+  const px = state.players.find((p) => p.symbol === "X");
+  const po = state.players.find((p) => p.symbol === "O");
+  $("nameX").textContent = px ? px.name + (you === "X" ? " (you)" : "") : "Waiting…";
+  $("nameO").textContent = po ? po.name + (you === "O" ? " (you)" : "") : "Waiting…";
+
+  // board
+  const cells = document.querySelectorAll(".cell");
+  cells.forEach((c) => {
+    const i = +c.dataset.i;
+    const v = state.board[i];
+    c.textContent = v || "";
+    c.className = "cell" + (v ? " filled " + v : "");
+    if (state.line && state.line.includes(i)) c.classList.add("win");
+  });
+
+  // chips active turn
+  $("chipX").classList.toggle("active", !state.winner && state.turn === "X" && state.full);
+  $("chipO").classList.toggle("active", !state.winner && state.turn === "O" && state.full);
+
+  // status
+  const st = $("status");
+  if (!state.full) {
+    st.textContent = "Waiting for opponent to join…";
+    $("rematchBtn").classList.add("hidden");
+  } else if (state.winner === "draw") {
+    st.textContent = "It's a draw!";
+    $("rematchBtn").classList.remove("hidden");
+  } else if (state.winner) {
+    const won = state.winner === you;
+    st.textContent = won ? "🎉 You win!" : "You lose.";
+    $("rematchBtn").classList.remove("hidden");
+  } else {
+    st.textContent = state.turn === you ? "Your turn" : "Opponent's turn";
+    $("rematchBtn").classList.add("hidden");
+  }
+}
+
+function addChat(name, text) {
+  const log = $("chatlog");
+  const row = document.createElement("div");
+  if (name) {
+    row.innerHTML = `<span class="nm">${escapeHtml(name)}:</span> ${escapeHtml(text)}`;
+  } else {
+    row.innerHTML = `<em style="color:var(--muted)">${escapeHtml(text)}</em>`;
+  }
+  log.appendChild(row);
+  log.scrollTop = log.scrollHeight;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// ---- Lobby actions ----
+$("createBtn").onclick = async () => {
+  try {
+    await connect();
+    sendMsg("create", { name: $("name").value || "Player 1" });
+  } catch (e) { /* toast already shown by connect() */ }
+};
+$("joinBtn").onclick = async () => {
+  const code = $("joinCode").value.toUpperCase().trim();
+  if (code.length !== 4) return toast("Enter a 4-letter room code");
+  try {
+    await connect();
+    sendMsg("join", { code, name: $("name").value || "Player 2" });
+  } catch (e) { /* toast already shown by connect() */ }
+};
+$("joinCode").addEventListener("input", (e) => (e.target.value = e.target.value.toUpperCase()));
+
+// ---- Game actions ----
+$("board").addEventListener("click", (e) => {
+  const cell = e.target.closest(".cell");
+  if (!cell || !state || state.winner || !state.full) return;
+  if (state.turn !== you) return;
+  const i = +cell.dataset.i;
+  if (state.board[i]) return;
+  sendMsg("move", { index: i });
+});
+$("rematchBtn").onclick = () => sendMsg("rematch");
+$("copyBtn").onclick = () => {
+  navigator.clipboard?.writeText($("roomCode").textContent);
+  toast("Room code copied!");
+};
+$("chatSend").onclick = sendChat;
+$("chatInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sendChat(); });
+function sendChat() {
+  const t = $("chatInput").value.trim();
+  if (!t) return;
+  sendMsg("chat", { text: t });
+  $("chatInput").value = "";
+}
+</script>
+</body>
+</html>
